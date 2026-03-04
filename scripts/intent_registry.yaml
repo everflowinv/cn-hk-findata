@@ -268,7 +268,7 @@
   description: 强势涨停池
 
 - id: dt_pool
-  keywords: [跌停, 跌停池, 跌停板, 跌停股, 今日跌停]
+  keywords: [跌停, 跌停池, 跌停板, 跌停股, 今日跌停, 炸板池, 炸板]
   function: stock_zt_pool_dtgc_em
   needs_ticker: false
   args:

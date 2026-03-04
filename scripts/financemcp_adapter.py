@@ -12,6 +12,9 @@ from pathlib import Path
 
 import yaml
 
+# Suppress tqdm progress bars that pollute JSON output on stderr/stdout
+os.environ["TQDM_DISABLE"] = "1"
+
 # ---------------------------------------------------------------------------
 # Globals
 # ---------------------------------------------------------------------------
@@ -39,6 +42,27 @@ def error_hint(msg: str) -> str:
     if "no candidate" in m:
         return "问题意图过于宽泛；请补充市场、标的、时间范围或指标关键词。"
     return "检查参数、依赖与网络后重试。"
+
+
+def _retry_call(func, kwargs, max_retries: int = 2, delay: float = 1.5):
+    """Call an AkShare function with automatic retry on transient errors."""
+    import time
+    last_err = None
+    for attempt in range(max_retries + 1):
+        try:
+            return func(**kwargs) if kwargs else func()
+        except Exception as e:
+            last_err = e
+            err_str = str(e).lower()
+            # Only retry on network/timeout/proxy errors
+            is_transient = any(k in err_str for k in [
+                "timeout", "timed out", "connection", "proxy", "reset",
+                "remotedisconnected", "maxretry", "urlopen", "eof",
+            ])
+            if not is_transient or attempt >= max_retries:
+                raise
+            time.sleep(delay * (attempt + 1))
+    raise last_err
 
 
 # ---------------------------------------------------------------------------
@@ -298,26 +322,61 @@ def _resolve_placeholders(args_template: dict, question: str, ticker: str | None
 _SYNONYM_MAP = {
     # 资金相关
     "钱流": "资金流", "资金面": "资金流", "主力在干嘛": "主力资金", "大资金": "主力资金",
-    "谁在抄底": "资金流", "抄底": "资金流",
+    "谁在抄底": "资金流", "抄底": "资金流", "吸筹": "资金流", "出货": "资金流",
+    "大单净量": "大单", "北水": "北向资金", "南下资金": "港股通",
+    "外资": "北向资金", "外资在买": "北向资金",
     # 业绩相关
     "赚钱吗": "净利润", "亏钱吗": "净利润", "盈利": "净利润", "营业额": "营业收入",
     "报表": "利润表", "财报": "利润表", "财务状况": "利润表",
+    "亏损": "净利润", "利润增长": "净利润", "收入增长": "营业收入",
+    "扭亏": "业绩预告", "预喜": "业绩预告", "业绩暴雷": "业绩预告",
+    "雷了": "业绩预告", "超预期": "业绩预告",
     # 估值
     "贵不贵": "估值", "便宜吗": "估值", "高估": "估值", "低估": "估值",
-    "值不值": "估值",
+    "值不值": "估值", "估值高吗": "PE", "市盈率多少": "PE",
+    "性价比": "估值", "泡沫": "估值",
     # 股东
     "谁持有": "十大股东", "持有人": "股东", "大户": "股东", "持股": "股东",
+    "筹码": "股东户数", "散户割了吗": "股东户数", "机构跑了吗": "机构持仓",
+    "社保持仓": "基金持仓", "公募": "基金持仓", "基金重仓了吗": "基金重仓",
     # 行情
     "涨了多少": "行情", "跌了多少": "行情", "走势怎么样": "走势", "表现如何": "行情",
-    "怎么走的": "走势", "股价": "行情",
+    "怎么走的": "走势", "股价": "行情", "收盘价": "行情", "开盘价": "行情",
+    "最高价": "行情", "最低价": "行情", "成交量": "行情", "换手率": "行情",
+    "K线": "日K", "k线": "日k", "技术面": "走势",
     # 热度
-    "最近火的": "热门股", "大家买什么": "热门股",
+    "最近火的": "热门股", "大家买什么": "热门股", "热搜股": "热门股",
+    "讨论最多": "热门股", "关注度": "热门股",
     # 分红
-    "派了多少": "分红", "有没有分红": "分红",
+    "派了多少": "分红", "有没有分红": "分红", "股息": "分红", "分红率": "分红",
+    "股息率": "分红", "除权": "分红", "除息": "分红",
     # 涨跌停
-    "封板": "涨停", "板了": "涨停", "炸板": "跌停",
+    "封板了": "涨停", "炸板": "炸板池", "跌停了": "跌停",
+    "几个板": "连板", "天地板": "异动", "地天板": "异动",
     # 回购
-    "回购了吗": "回购", "回购计划": "回购",
+    "回购了吗": "回购", "回购计划": "回购", "注销": "回购",
+    # 龙虎榜
+    "游资": "龙虎榜", "席位": "龙虎榜", "谁在买卖": "龙虎榜",
+    # 两融
+    "融资": "两融", "融券": "两融", "杠杆资金": "两融", "做空": "融券",
+    # 大宗交易
+    "大宗": "大宗交易", "折价成交": "大宗交易", "溢价成交": "大宗交易",
+    # 解禁
+    "解禁了吗": "解禁", "限售股": "解禁", "什么时候解禁": "解禁",
+    # 增减持
+    "高管减持": "增减持", "大股东减持": "增减持", "董事增持": "增减持",
+    # 质押
+    "爆仓": "股权质押", "质押多少": "股权质押",
+    # 研报
+    "券商怎么看": "研报", "目标价多少": "研报", "给的评级": "研报",
+    # 调研
+    "谁来调研了": "机构调研", "调研了吗": "机构调研",
+    # IPO
+    "新股中签": "打新", "打新了吗": "打新", "中签率": "打新",
+    # 个股信息
+    "干嘛的": "主营业务", "做什么的": "主营业务", "哪个行业": "主营业务",
+    # 板块
+    "什么概念": "概念板块", "属于什么板块": "行业板块", "哪个板块": "行业板块",
 }
 
 
@@ -593,7 +652,7 @@ def _route_via_score(question: str, max_rows: int = 50):
             attempts.append({"function": fname, "score": score, "status": "skip", "reason": f"missing: {missing}"})
             continue
         try:
-            result = f(**kwargs) if kwargs else f()
+            result = _retry_call(f, kwargs)
             records = _df_to_records(result, limit=max_rows)
             cols = list(result.columns) if hasattr(result, "columns") else []
             if not records:
@@ -664,7 +723,7 @@ def run_ask_akshare(question: str, max_rows: int = 50):
                 kwargs = _resolve_placeholders(args_template, question, ticker)
                 sig = inspect.signature(func)
                 cleaned = {k: v for k, v in kwargs.items() if k in sig.parameters and not (v == "" and sig.parameters[k].default is not inspect._empty)}
-                df = func(**cleaned) if cleaned else func()
+                df = _retry_call(func, cleaned)
                 rows = _df_to_records(df, limit=max_rows)
                 cols = list(df.columns) if hasattr(df, "columns") else []
                 results.append({
@@ -731,7 +790,7 @@ def run_ask_akshare(question: str, max_rows: int = 50):
                     cleaned[k] = v
             kwargs = cleaned
 
-            df = func(**kwargs) if kwargs else func()
+            df = _retry_call(func, kwargs)
             rows = _df_to_records(df, limit=max_rows)
             cols = list(df.columns) if hasattr(df, "columns") else []
 
