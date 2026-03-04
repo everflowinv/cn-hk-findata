@@ -291,17 +291,87 @@ def _resolve_placeholders(args_template: dict, question: str, ticker: str | None
 
 
 # ---------------------------------------------------------------------------
-# Registry-based intent matching
+# Two-phase intent matching (keyword + semantic fuzzy)
 # ---------------------------------------------------------------------------
+
+# Synonym normalization table: colloquial → canonical terms
+_SYNONYM_MAP = {
+    # 资金相关
+    "钱流": "资金流", "资金面": "资金流", "主力在干嘛": "主力资金", "大资金": "主力资金",
+    "谁在抄底": "资金流", "抄底": "资金流",
+    # 业绩相关
+    "赚钱吗": "净利润", "亏钱吗": "净利润", "盈利": "净利润", "营业额": "营业收入",
+    "报表": "利润表", "财报": "利润表", "财务状况": "利润表",
+    # 估值
+    "贵不贵": "估值", "便宜吗": "估值", "高估": "估值", "低估": "估值",
+    "值不值": "估值",
+    # 股东
+    "谁持有": "十大股东", "持有人": "股东", "大户": "股东", "持股": "股东",
+    # 行情
+    "涨了多少": "行情", "跌了多少": "行情", "走势怎么样": "走势", "表现如何": "行情",
+    "怎么走的": "走势", "股价": "行情",
+    # 热度
+    "最近火的": "热门股", "大家买什么": "热门股",
+    # 分红
+    "派了多少": "分红", "有没有分红": "分红",
+    # 涨跌停
+    "封板": "涨停", "板了": "涨停", "炸板": "跌停",
+    # 回购
+    "回购了吗": "回购", "回购计划": "回购",
+}
+
+
+def _normalize_question(question: str) -> str:
+    """Apply synonym normalization to boost intent matching."""
+    normalized = question
+    for colloquial, canonical in _SYNONYM_MAP.items():
+        if colloquial in normalized:
+            normalized = normalized + " " + canonical
+    return normalized
+
+
+def _fuzzy_substring_score(keyword: str, text: str) -> float:
+    """Return 0.0-1.0 score for fuzzy substring match."""
+    if keyword in text:
+        return 1.0
+    # character overlap ratio for CJK
+    if len(keyword) >= 2:
+        chars = set(keyword)
+        overlap = sum(1 for c in chars if c in text)
+        ratio = overlap / len(chars)
+        if ratio >= 0.7:
+            return ratio * 0.5  # partial credit
+    return 0.0
+
+
 def _score_intent(entry: dict, question: str) -> int:
+    """Phase 1: keyword exact match + Phase 2: fuzzy/synonym scoring."""
+    q_normalized = _normalize_question(question)
+    q_lower = q_normalized.lower()
+
     score = 0
     for kw in entry.get("keywords", []):
         kw_lower = kw.lower()
-        if kw_lower in question.lower():
+        # Phase 1: exact keyword match
+        if kw_lower in q_lower:
             score += 3
-            # exact CJK match bonus
-            if kw in question:
-                score += 1
+            if kw in q_normalized:
+                score += 1  # CJK exact bonus
+        else:
+            # Phase 2: fuzzy substring match
+            fuzzy = _fuzzy_substring_score(kw, q_normalized)
+            if fuzzy > 0:
+                score += int(fuzzy * 2)  # max +1 for fuzzy
+
+    # Bonus: description match (semantic bridge)
+    desc = entry.get("description", "")
+    if desc:
+        desc_chars = set(desc)
+        q_chars = set(q_normalized)
+        overlap = len(desc_chars & q_chars)
+        if overlap >= 3:
+            score += 1
+
     return score
 
 
@@ -616,46 +686,64 @@ def run_ask_akshare(question: str, max_rows: int = 50):
                 "results": results,
             }
 
-    # 3) Registry-based single intent matching
-    best_entry, best_score = _match_intent(question)
-    if best_entry and best_score >= 3:
-        ticker = _extract_ticker_from_text(question)
-        if best_entry.get("needs_ticker") and not ticker:
-            # try to fall through to generic router if ticker missing
-            pass
-        else:
-            try:
-                func_name = best_entry["function"]
-                func = getattr(ak, func_name, None)
-                if func is None:
-                    raise RuntimeError(f"AkShare function {func_name} not found — maybe version mismatch")
+    # 3) Registry-based intent matching (try top candidates, market-aware)
+    ticker = _extract_ticker_from_text(question)
+    candidates = _match_multi_intents(question, min_score=3, max_intents=6)
 
-                args_template = best_entry.get("args", {})
-                kwargs = _resolve_placeholders(args_template, question, ticker)
+    # Filter by market compatibility
+    def _is_compatible(entry, tk):
+        if not tk:
+            return True
+        tk_str = str(tk)
+        fmt = entry.get("ticker_format", "")
+        # HK ticker (5 digits) shouldn't use A-share-only functions
+        if tk_str.isdigit() and len(tk_str) == 5:
+            if fmt in ("cn6", "cn_prefix"):
+                return False
+        # A-share ticker (6 digits starting with 0/3/6) shouldn't use HK functions
+        if tk_str.isdigit() and len(tk_str) == 6:
+            if fmt == "hk5":
+                return False
+        return True
 
-                # remove empty string args that are optional
-                sig = inspect.signature(func)
-                cleaned = {}
-                for k, v in kwargs.items():
-                    if k in sig.parameters:
-                        if v == "" and sig.parameters[k].default is not inspect._empty:
-                            continue
-                        cleaned[k] = v
-                kwargs = cleaned
+    last_error = None
+    for entry, score in candidates:
+        if not _is_compatible(entry, ticker):
+            continue
+        if entry.get("needs_ticker") and not ticker:
+            continue
+        try:
+            func_name = entry["function"]
+            func = getattr(ak, func_name, None)
+            if func is None:
+                continue
 
-                df = func(**kwargs) if kwargs else func()
-                rows = _df_to_records(df, limit=max_rows)
-                cols = list(df.columns) if hasattr(df, "columns") else []
+            args_template = entry.get("args", {})
+            kwargs = _resolve_placeholders(args_template, question, ticker)
 
-                return {
-                    "ok": True, "mode": "ask", "backend": "akshare", "question": question,
-                    "plan": {"chosen_function": func_name, "kwargs": kwargs, "module": best_entry["id"], "score": best_score},
-                    "summary": f"[{best_entry['id']}] {best_entry.get('description', func_name)} — 返回 {len(rows)} 行",
-                    "data": {"columns": cols, "rows": rows, "csv": _rows_to_csv(cols, rows)},
-                }
-            except Exception as e:
-                # don't bail — fall through to generic router
-                pass
+            # remove empty string args that are optional
+            sig = inspect.signature(func)
+            cleaned = {}
+            for k, v in kwargs.items():
+                if k in sig.parameters:
+                    if v == "" and sig.parameters[k].default is not inspect._empty:
+                        continue
+                    cleaned[k] = v
+            kwargs = cleaned
+
+            df = func(**kwargs) if kwargs else func()
+            rows = _df_to_records(df, limit=max_rows)
+            cols = list(df.columns) if hasattr(df, "columns") else []
+
+            return {
+                "ok": True, "mode": "ask", "backend": "akshare", "question": question,
+                "plan": {"chosen_function": func_name, "kwargs": kwargs, "module": entry["id"], "score": score},
+                "summary": f"[{entry['id']}] {entry.get('description', func_name)} — 返回 {len(rows)} 行",
+                "data": {"columns": cols, "rows": rows, "csv": _rows_to_csv(cols, rows)},
+            }
+        except Exception as e:
+            last_error = str(e)
+            continue  # try next candidate
 
     # 4) Generic fallback router
     try:

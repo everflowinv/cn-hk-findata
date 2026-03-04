@@ -166,7 +166,7 @@
   description: 个股研报列表
 
 - id: financial_hk_income
-  keywords: [港股利润表, 港股财务, 港股收入, 港股净利润]
+  keywords: [港股利润表, 港股财务, 港股收入, 港股净利润, 利润表, 营收, 净利润, 财报]
   function: stock_financial_hk_report_em
   needs_ticker: true
   ticker_format: hk5
@@ -177,7 +177,7 @@
   description: 港股利润表(东方财富)
 
 - id: financial_hk_balance
-  keywords: [港股资产负债, 港股资产, 港股负债]
+  keywords: [港股资产负债, 港股资产, 港股负债, 资产负债表, 总资产, 总负债]
   function: stock_financial_hk_report_em
   needs_ticker: true
   ticker_format: hk5
@@ -188,7 +188,7 @@
   description: 港股资产负债表(东方财富)
 
 - id: financial_hk_cashflow
-  keywords: [港股现金流, 港股经营现金]
+  keywords: [港股现金流, 港股经营现金, 现金流, 现金流量表]
   function: stock_financial_hk_report_em
   needs_ticker: true
   ticker_format: hk5
@@ -380,7 +380,7 @@
   description: 分析师排名(东方财富)
 
 - id: hist_a
-  keywords: [A股行情, A股走势, 日K, 日k, 周K, 月K, K线, k线, 历史行情]
+  keywords: [A股行情, A股走势, 走势, 日K, 日k, 周K, 月K, K线, k线, 历史行情, 股价走势, 最近行情]
   function: stock_zh_a_hist
   needs_ticker: true
   args:
