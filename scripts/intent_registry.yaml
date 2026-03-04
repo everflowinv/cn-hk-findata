@@ -1,0 +1,329 @@
+# cn-hk-findata Intent Registry
+# Each entry defines a mapping from NL keywords -> AkShare function
+# Placeholders in args: {ticker}, {ticker6}, {ticker5}, {start_date}, {end_date},
+#   {today}, {market_sh_sz}, {board_name}, {indicator_annual_quarterly}
+
+# ============== Existing Intents (migrated from if-else) ==============
+
+- id: fund_flow_individual
+  keywords: [资金流, 资金流向, 主力资金, 净流入, 净流出, 大单, 散户资金]
+  function: stock_individual_fund_flow
+  needs_ticker: true
+  args:
+    stock: "{ticker6}"
+    market: "{market_sh_sz}"
+  description: 个股资金流向(主力/散户/大单净流入)
+
+- id: fund_flow_market
+  keywords: [大盘资金流, 市场资金流, 全市场资金]
+  function: stock_market_fund_flow
+  needs_ticker: false
+  args: {}
+  description: 市场整体资金流向
+
+- id: hsgt_hold
+  keywords: [北向持股, 沪股通持股, 深股通持股, 港股通持股, 北向排行, 北向排名]
+  function: stock_hsgt_hold_stock_em
+  needs_ticker: false
+  args:
+    market: "{hsgt_market}"
+    indicator: "5日排行"
+  description: 沪深港通持股排行
+
+- id: hsgt_fund_flow
+  keywords: [北向资金, 沪深港通, 沪深港通资金, 北向净流入]
+  function: stock_hsgt_fund_flow_summary_em
+  needs_ticker: false
+  args: {}
+  description: 沪深港通资金流汇总
+
+- id: margin_sse
+  keywords: [两融, 融资融券, 融资余额, 融券余额, 沪市两融]
+  function: stock_margin_sse
+  needs_ticker: false
+  args:
+    start_date: "{start_date}"
+    end_date: "{end_date}"
+  description: 沪市融资融券数据
+
+- id: margin_szse
+  keywords: [深市两融, 深市融资, 深圳两融]
+  function: stock_margin_szse
+  needs_ticker: false
+  args:
+    date: "{today}"
+  description: 深市融资融券数据
+
+- id: lhb
+  keywords: [龙虎榜, 龙虎榜明细, 游资, 席位]
+  function: stock_lhb_detail_em
+  needs_ticker: false
+  args:
+    start_date: "{start_date}"
+    end_date: "{end_date}"
+  description: 龙虎榜明细
+
+- id: dzjy
+  keywords: [大宗交易, 大宗, 折价, 溢价]
+  function: stock_dzjy_sctj
+  needs_ticker: false
+  args: {}
+  description: 大宗交易市场统计
+
+- id: valuation_hk
+  keywords: [港股估值, 港股市值, 港股PE, 港股PB]
+  function: stock_hk_valuation_baidu
+  needs_ticker: true
+  ticker_format: hk5
+  args:
+    symbol: "{ticker5}"
+    indicator: "总市值"
+    period: "近一年"
+  description: 港股估值序列(百度)
+
+- id: valuation_a
+  keywords: [估值, 市值, PE, PB, pe, pb, 市盈率, 市净率]
+  function: stock_zh_valuation_baidu
+  needs_ticker: true
+  ticker_format: cn6
+  args:
+    symbol: "{ticker6}"
+    indicator: "总市值"
+    period: "近一年"
+  description: A股估值序列(百度)
+
+- id: restricted_release
+  keywords: [解禁, 限售, 限售解禁, 解禁日]
+  function: stock_restricted_release_summary_em
+  needs_ticker: false
+  args:
+    symbol: "全部股票"
+    start_date: "{start_date}"
+    end_date: "{end_date}"
+  description: 限售解禁汇总
+
+- id: ggcg
+  keywords: [增减持, 高管持股, 董监高, 减持, 增持公告]
+  function: stock_ggcg_em
+  needs_ticker: false
+  args:
+    symbol: "全部"
+  description: 高管持股变动
+
+- id: repurchase
+  keywords: [回购, 股票回购, 回购计划]
+  function: stock_repurchase_em
+  needs_ticker: false
+  args: {}
+  description: 回购数据
+
+- id: notice
+  keywords: [公告, 公告列表, 公告摘要, 上市公司公告]
+  function: stock_notice_report
+  needs_ticker: false
+  args:
+    symbol: "全部"
+    date: "{today}"
+  description: 公告快照
+
+- id: board_concept
+  keywords: [概念板块, 概念, 题材, 概念行情]
+  function: stock_board_concept_hist_em
+  needs_ticker: false
+  args:
+    symbol: "{board_name}"
+    period: "daily"
+    start_date: "{start_date}"
+    end_date: "{end_date}"
+    adjust: ""
+  description: 概念板块历史行情
+
+- id: board_industry
+  keywords: [行业板块, 行业, 行业行情, 行业走势]
+  function: stock_board_industry_hist_em
+  needs_ticker: false
+  args:
+    symbol: "{board_name}"
+    start_date: "{start_date}"
+    end_date: "{end_date}"
+    period: "日k"
+    adjust: ""
+  description: 行业板块历史行情
+
+- id: hot_rank
+  keywords: [热榜, 人气榜, 热门股, 热度排行, 人气排名]
+  function: stock_hot_rank_em
+  needs_ticker: false
+  args: {}
+  description: 东方财富热股榜
+
+- id: research_report
+  keywords: [研报, 评级, 目标价, 券商研报, 分析师评级]
+  function: stock_research_report_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 个股研报列表
+
+- id: financial_hk_income
+  keywords: [港股利润表, 港股财务, 港股收入, 港股净利润]
+  function: stock_financial_hk_report_em
+  needs_ticker: true
+  ticker_format: hk5
+  args:
+    stock: "{ticker5}"
+    symbol: "利润表"
+    indicator: "{indicator_annual_quarterly}"
+  description: 港股利润表(东方财富)
+
+- id: financial_hk_balance
+  keywords: [港股资产负债, 港股资产, 港股负债]
+  function: stock_financial_hk_report_em
+  needs_ticker: true
+  ticker_format: hk5
+  args:
+    stock: "{ticker5}"
+    symbol: "资产负债表"
+    indicator: "{indicator_annual_quarterly}"
+  description: 港股资产负债表(东方财富)
+
+- id: financial_hk_cashflow
+  keywords: [港股现金流, 港股经营现金]
+  function: stock_financial_hk_report_em
+  needs_ticker: true
+  ticker_format: hk5
+  args:
+    stock: "{ticker5}"
+    symbol: "现金流量表"
+    indicator: "{indicator_annual_quarterly}"
+  description: 港股现金流量表(东方财富)
+
+# ============== NEW P0 Intents ==============
+
+- id: financial_a_balance
+  keywords: [资产负债表, 资产负债, 总资产, 总负债, 负债率, 资产负债率]
+  function: stock_balance_sheet_by_report_em
+  needs_ticker: true
+  ticker_format: cn_prefix
+  args:
+    symbol: "{ticker_cn_prefix}"
+  description: A股资产负债表(东方财富)
+
+- id: financial_a_income
+  keywords: [利润表, 营业收入, 净利润, 营收, 毛利, 毛利率, 归母净利润]
+  function: stock_profit_sheet_by_report_em
+  needs_ticker: true
+  ticker_format: cn_prefix
+  args:
+    symbol: "{ticker_cn_prefix}"
+  description: A股利润表(东方财富)
+
+- id: financial_a_cashflow
+  keywords: [现金流, 现金流量表, 经营现金流, 自由现金流]
+  function: stock_cash_flow_sheet_by_report_em
+  needs_ticker: true
+  ticker_format: cn_prefix
+  args:
+    symbol: "{ticker_cn_prefix}"
+  description: A股现金流量表(东方财富)
+
+- id: yjyg
+  keywords: [业绩预告, 预告, 预增, 预减, 预亏, 略增, 略减]
+  function: stock_yjyg_em
+  needs_ticker: false
+  args:
+    date: "{latest_quarter}"
+  description: 业绩预告汇总
+
+- id: yjkb
+  keywords: [业绩快报, 快报]
+  function: stock_yjkb_em
+  needs_ticker: false
+  args:
+    date: "{latest_quarter}"
+  description: 业绩快报汇总
+
+- id: yjbb
+  keywords: [业绩报表, 业绩, 季报, 年报汇总]
+  function: stock_yjbb_em
+  needs_ticker: false
+  args:
+    date: "{latest_quarter}"
+  description: 业绩报表汇总
+
+- id: zt_pool
+  keywords: [涨停, 涨停池, 涨停板, 涨停股, 今日涨停]
+  function: stock_zt_pool_em
+  needs_ticker: false
+  args:
+    date: "{today}"
+  description: 涨停池(东方财富)
+
+- id: zt_pool_strong
+  keywords: [强势涨停, 强势股, 连板, 连续涨停]
+  function: stock_zt_pool_strong_em
+  needs_ticker: false
+  args:
+    date: "{today}"
+  description: 强势涨停池
+
+- id: dt_pool
+  keywords: [跌停, 跌停池, 跌停板, 跌停股, 今日跌停]
+  function: stock_zt_pool_dtgc_em
+  needs_ticker: false
+  args:
+    date: "{today}"
+  description: 跌停池(东方财富)
+
+- id: stock_changes
+  keywords: [异动, 盘中异动, 急涨, 急跌, 大笔买入, 大笔卖出, 股票异动]
+  function: stock_changes_em
+  needs_ticker: false
+  args: {}
+  description: 盘中异动(东方财富)
+
+- id: top10_holders
+  keywords: [前十大流通股东, 十大股东, 流通股东, 机构持仓, 基金持仓]
+  function: stock_gdfx_free_top_10_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 前十大流通股东
+
+- id: shareholder_count
+  keywords: [股东户数, 股东人数, 散户集中度, 筹码集中]
+  function: stock_zh_a_gdhs
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 股东户数变化
+
+- id: individual_info
+  keywords: [个股信息, 公司信息, 公司简介, 公司资料, 公司概况, 是做什么的, 什么公司, 主营业务]
+  function: stock_individual_info_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 个股基本信息(东方财富)
+
+- id: pledge_ratio
+  keywords: [股权质押, 质押比例, 质押率, 质押风险]
+  function: stock_gpzy_pledge_ratio_em
+  needs_ticker: false
+  args: {}
+  description: 股权质押比例一览
+
+- id: jgdy
+  keywords: [机构调研, 调研, 机构来访, 投资者关系]
+  function: stock_jgdy_detail_em
+  needs_ticker: false
+  args: {}
+  description: 机构调研明细
+
+- id: fhps
+  keywords: [分红, 分红配送, 派息, 送股, 转增, 高送转]
+  function: stock_fhps_em
+  needs_ticker: false
+  args:
+    date: ""
+  description: 分红配送汇总
