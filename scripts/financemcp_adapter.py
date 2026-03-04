@@ -69,38 +69,20 @@ def _load_name_cache() -> dict:
     if _NAME_CACHE is not None:
         return _NAME_CACHE
 
-    # try disk cache
+    # Load from pre-built disk cache (shipped with skill, ~5500 entries)
     if NAME_CACHE_PATH.exists():
-        age = dt.datetime.now().timestamp() - NAME_CACHE_PATH.stat().st_mtime
-        if age < NAME_CACHE_MAX_AGE_S:
-            try:
-                with open(NAME_CACHE_PATH, "r", encoding="utf-8") as f:
-                    _NAME_CACHE = json.load(f)
-                return _NAME_CACHE
-            except Exception:
-                pass
+        try:
+            with open(NAME_CACHE_PATH, "r", encoding="utf-8") as f:
+                _NAME_CACHE = json.load(f)
+            # merge hardcoded to ensure they're always present
+            for k, v in _HARDCODED_NAMES.items():
+                _NAME_CACHE.setdefault(k, v)
+            return _NAME_CACHE
+        except Exception:
+            pass
 
-    # build from akshare
-    cache = dict(_HARDCODED_NAMES)
-    try:
-        import akshare as ak
-        df = ak.stock_info_a_code_name()
-        if df is not None and not df.empty:
-            code_col = "code" if "code" in df.columns else ("代码" if "代码" in df.columns else df.columns[0])
-            name_col = "name" if "name" in df.columns else ("名称" if "名称" in df.columns else df.columns[1])
-            for _, row in df.iterrows():
-                cache[str(row[name_col])] = str(row[code_col])
-    except Exception:
-        pass
-
-    # persist
-    try:
-        with open(NAME_CACHE_PATH, "w", encoding="utf-8") as f:
-            json.dump(cache, f, ensure_ascii=False)
-    except Exception:
-        pass
-
-    _NAME_CACHE = cache
+    # fallback: hardcoded only (cache file missing)
+    _NAME_CACHE = dict(_HARDCODED_NAMES)
     return _NAME_CACHE
 
 
@@ -274,11 +256,21 @@ def _resolve_placeholders(args_template: dict, question: str, ticker: str | None
     else:
         ticker_cn_prefix = ticker6
 
+    # sh/sz lowercase prefix for stock_gdfx_free_top_10_em etc
+    if ticker_str.isdigit() and len(ticker_str) == 6:
+        if ticker_str.startswith("6"):
+            ticker_sh_sz_prefix = f"sh{ticker_str}"
+        else:
+            ticker_sh_sz_prefix = f"sz{ticker_str}"
+    else:
+        ticker_sh_sz_prefix = ticker6
+
     resolver_map = {
         "{ticker}": ticker_str,
         "{ticker6}": ticker6,
         "{ticker5}": ticker5,
         "{ticker_cn_prefix}": ticker_cn_prefix,
+        "{ticker_sh_sz_prefix}": ticker_sh_sz_prefix,
         "{start_date}": _to_yyyymmdd(dates[0]) if dates else start.strftime("%Y%m%d"),
         "{end_date}": _to_yyyymmdd(dates[1]) if len(dates) >= 2 else today.strftime("%Y%m%d"),
         "{today}": today.strftime("%Y%m%d"),

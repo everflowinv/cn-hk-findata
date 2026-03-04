@@ -287,16 +287,16 @@
   function: stock_gdfx_free_top_10_em
   needs_ticker: true
   args:
-    symbol: "{ticker6}"
+    symbol: "{ticker_sh_sz_prefix}"
   description: 前十大流通股东
 
 - id: shareholder_count
   keywords: [股东户数, 股东人数, 散户集中度, 筹码集中]
-  function: stock_zh_a_gdhs
+  function: stock_zh_a_gdhs_detail_em
   needs_ticker: true
   args:
     symbol: "{ticker6}"
-  description: 股东户数变化
+  description: 个股股东户数变化(东方财富)
 
 - id: individual_info
   keywords: [个股信息, 公司信息, 公司简介, 公司资料, 公司概况, 是做什么的, 什么公司, 主营业务]
@@ -327,3 +327,103 @@
   args:
     date: ""
   description: 分红配送汇总
+
+# ============== P1 Intents ==============
+
+- id: financial_indicator
+  keywords: [财务指标, ROE, roe, ROA, roa, 杜邦分析, 净资产收益率, 总资产收益率, 毛利率趋势]
+  function: stock_financial_analysis_indicator
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 个股财务分析指标(巨潮)
+
+- id: us_hist
+  keywords: [美股行情, 美股走势, 美股历史, 纳斯达克, 纽约]
+  function: stock_us_hist
+  needs_ticker: true
+  args:
+    symbol: "{ticker}"
+    period: "daily"
+    start_date: "{start_date}"
+    end_date: "{end_date}"
+    adjust: ""
+  description: 美股历史行情
+
+- id: ipo_dxsyl
+  keywords: [打新, 打新收益, 新股收益, 打新收益率]
+  function: stock_dxsyl_em
+  needs_ticker: false
+  args: {}
+  description: 打新收益率(东方财富)
+
+- id: ipo_xgsglb
+  keywords: [新股, 新股申购, 新股列表, IPO, ipo]
+  function: stock_xgsglb_em
+  needs_ticker: false
+  args:
+    symbol: "全部股票"
+  description: 新股申购列表
+
+- id: esg
+  keywords: [ESG, esg, 社会责任, 环境评级, 治理评级]
+  function: stock_esg_hz_sina
+  needs_ticker: false
+  args: {}
+  description: ESG评级汇总(新浪)
+
+- id: analyst_rank
+  keywords: [分析师排名, 分析师, 金牌分析师, 分析师评级排名]
+  function: stock_analyst_rank_em
+  needs_ticker: false
+  args: {}
+  description: 分析师排名(东方财富)
+
+- id: hist_a
+  keywords: [A股行情, A股走势, 日K, 日k, 周K, 月K, K线, k线, 历史行情]
+  function: stock_zh_a_hist
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+    period: "daily"
+    start_date: "{start_date}"
+    end_date: "{end_date}"
+    adjust: "qfq"
+  description: A股历史行情(东方财富)
+
+- id: hist_hk
+  keywords: [港股行情, 港股走势, 港股日K, 港股历史]
+  function: stock_hk_hist
+  needs_ticker: true
+  ticker_format: hk5
+  args:
+    symbol: "{ticker5}"
+    period: "daily"
+    start_date: "{start_date}"
+    end_date: "{end_date}"
+    adjust: ""
+  description: 港股历史行情(东方财富)
+
+- id: circulate_holder
+  keywords: [流通股东, 流通股股东, 十大流通股]
+  function: stock_circulate_stock_holder
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 流通股东明细(巨潮)
+
+- id: fund_holder
+  keywords: [基金重仓, 基金持仓明细, 基金股东]
+  function: stock_fund_stock_holder
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 基金持仓明细(巨潮)
+
+- id: main_holder
+  keywords: [主要股东, 大股东, 控股股东, 实控人]
+  function: stock_main_stock_holder
+  needs_ticker: true
+  args:
+    stock: "{ticker6}"
+  description: 主要股东明细(巨潮)
