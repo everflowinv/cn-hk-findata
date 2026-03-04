@@ -6,7 +6,7 @@
 # ============== Existing Intents (migrated from if-else) ==============
 
 - id: fund_flow_individual
-  keywords: [资金流, 资金流向, 主力资金, 净流入, 净流出, 大单, 散户资金]
+  keywords: [资金流, 资金流向, 主力资金, 净流入, 净流出, 大单, 散户资金, 主力在买吗, 谁在买, 主力动向, 资金进出, 主力净额]
   function: stock_individual_fund_flow
   needs_ticker: true
   args:
@@ -151,7 +151,7 @@
   description: 行业板块历史行情
 
 - id: hot_rank
-  keywords: [热榜, 人气榜, 热门股, 热度排行, 人气排名]
+  keywords: [热榜, 人气榜, 热门股, 热度排行, 人气排名, 最火的股票, 关注度最高, 大家都在看什么]
   function: stock_hot_rank_em
   needs_ticker: false
   args: {}
@@ -210,7 +210,7 @@
   description: A股资产负债表(东方财富)
 
 - id: financial_a_income
-  keywords: [利润表, 营业收入, 净利润, 营收, 毛利, 毛利率, 归母净利润]
+  keywords: [利润表, 营业收入, 净利润, 营收, 毛利, 毛利率, 归母净利润, 赚了多少钱, 收入多少, 利润多少]
   function: stock_profit_sheet_by_report_em
   needs_ticker: true
   ticker_format: cn_prefix
@@ -228,7 +228,7 @@
   description: A股现金流量表(东方财富)
 
 - id: yjyg
-  keywords: [业绩预告, 预告, 预增, 预减, 预亏, 略增, 略减]
+  keywords: [业绩预告, 预告, 预增, 预减, 预亏, 略增, 略减, 业绩怎么样, 赚了多少, 亏了吗]
   function: stock_yjyg_em
   needs_ticker: false
   args:
@@ -252,7 +252,7 @@
   description: 业绩报表汇总
 
 - id: zt_pool
-  keywords: [涨停, 涨停池, 涨停板, 涨停股, 今日涨停]
+  keywords: [涨停, 涨停池, 涨停板, 涨停股, 今日涨停, 哪些涨停了, 涨停了几个]
   function: stock_zt_pool_em
   needs_ticker: false
   args:
@@ -283,7 +283,7 @@
   description: 盘中异动(东方财富)
 
 - id: top10_holders
-  keywords: [前十大流通股东, 十大股东, 流通股东, 机构持仓, 基金持仓]
+  keywords: [前十大流通股东, 十大股东, 流通股东, 机构持仓, 基金持仓, 谁在持仓, 机构在买什么, 大股东是谁]
   function: stock_gdfx_free_top_10_em
   needs_ticker: true
   args:
@@ -291,7 +291,7 @@
   description: 前十大流通股东
 
 - id: shareholder_count
-  keywords: [股东户数, 股东人数, 散户集中度, 筹码集中]
+  keywords: [股东户数, 股东人数, 散户集中度, 筹码集中, 筹码分布, 散户多不多, 股东变化]
   function: stock_zh_a_gdhs_detail_em
   needs_ticker: true
   args:
@@ -299,7 +299,7 @@
   description: 个股股东户数变化(东方财富)
 
 - id: individual_info
-  keywords: [个股信息, 公司信息, 公司简介, 公司资料, 公司概况, 是做什么的, 什么公司, 主营业务]
+  keywords: [个股信息, 公司信息, 公司简介, 公司资料, 公司概况, 是做什么的, 什么公司, 主营业务, 这家公司干嘛的, 市值多少, 基本面]
   function: stock_individual_info_em
   needs_ticker: true
   args:
@@ -307,7 +307,7 @@
   description: 个股基本信息(东方财富)
 
 - id: pledge_ratio
-  keywords: [股权质押, 质押比例, 质押率, 质押风险]
+  keywords: [股权质押, 质押比例, 质押率, 质押风险, 爆仓风险, 质押了多少]
   function: stock_gpzy_pledge_ratio_em
   needs_ticker: false
   args: {}

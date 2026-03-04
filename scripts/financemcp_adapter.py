@@ -318,6 +318,25 @@ def _match_intent(question: str) -> tuple[dict | None, int]:
     return best, best_score
 
 
+def _match_multi_intents(question: str, min_score: int = 3, max_intents: int = 4) -> list[tuple[dict, int]]:
+    """Return multiple distinct matching intents for combo queries."""
+    registry = _load_registry()
+    scored = []
+    for entry in registry:
+        s = _score_intent(entry, question)
+        if s >= min_score:
+            scored.append((entry, s))
+    # sort by score desc, deduplicate by function
+    scored.sort(key=lambda x: x[1], reverse=True)
+    seen_funcs = set()
+    unique = []
+    for entry, score in scored:
+        if entry["function"] not in seen_funcs:
+            seen_funcs.add(entry["function"])
+            unique.append((entry, score))
+    return unique[:max_intents]
+
+
 # ---------------------------------------------------------------------------
 # DataFrame helpers
 # ---------------------------------------------------------------------------
@@ -557,7 +576,47 @@ def run_ask_akshare(question: str, max_rows: int = 50):
         except Exception as e:
             return {"ok": False, "mode": "ask", "backend": "akshare", "question": question, "error": str(e), "hint": error_hint(str(e))}
 
-    # 2) Registry-based intent matching
+    # 2) Multi-intent combo query detection
+    combo_signals = any(s in question for s in ["+", "以及", "还有", "同时", "加上", "并且"])
+    multi_intents = _match_multi_intents(question) if combo_signals else []
+    if len(multi_intents) >= 2:
+        ticker = _extract_ticker_from_text(question)
+        results = []
+        for entry, score in multi_intents:
+            if entry.get("needs_ticker") and not ticker:
+                continue
+            try:
+                func_name = entry["function"]
+                func = getattr(ak, func_name, None)
+                if func is None:
+                    continue
+                args_template = entry.get("args", {})
+                kwargs = _resolve_placeholders(args_template, question, ticker)
+                sig = inspect.signature(func)
+                cleaned = {k: v for k, v in kwargs.items() if k in sig.parameters and not (v == "" and sig.parameters[k].default is not inspect._empty)}
+                df = func(**cleaned) if cleaned else func()
+                rows = _df_to_records(df, limit=max_rows)
+                cols = list(df.columns) if hasattr(df, "columns") else []
+                results.append({
+                    "module": entry["id"],
+                    "function": func_name,
+                    "description": entry.get("description", func_name),
+                    "score": score,
+                    "kwargs": cleaned,
+                    "columns": cols,
+                    "rows": rows,
+                })
+            except Exception:
+                continue
+        if len(results) >= 2:
+            summaries = [f"[{r['module']}] {r['description']} ({len(r['rows'])}行)" for r in results]
+            return {
+                "ok": True, "mode": "combo", "backend": "akshare", "question": question,
+                "summary": f"组合查询命中 {len(results)} 个意图：" + "；".join(summaries),
+                "results": results,
+            }
+
+    # 3) Registry-based single intent matching
     best_entry, best_score = _match_intent(question)
     if best_entry and best_score >= 3:
         ticker = _extract_ticker_from_text(question)
@@ -598,7 +657,7 @@ def run_ask_akshare(question: str, max_rows: int = 50):
                 # don't bail — fall through to generic router
                 pass
 
-    # 3) Generic fallback router
+    # 4) Generic fallback router
     try:
         return _route_via_score(question, max_rows)
     except Exception as e:
