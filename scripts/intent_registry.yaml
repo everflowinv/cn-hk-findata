@@ -624,6 +624,42 @@
     symbol: "全部"
   description: 全球财经快讯(财联社)
 
+- id: global_news_futu
+  keywords: [富途快讯, 富途新闻]
+  function: stock_info_global_futu
+  needs_ticker: false
+  args: {}
+  description: 全球财经快讯(富途)
+
+- id: global_news_sina
+  keywords: [新浪快讯, 新浪财经新闻]
+  function: stock_info_global_sina
+  needs_ticker: false
+  args: {}
+  description: 全球财经快讯(新浪)
+
+- id: global_news_ths
+  keywords: [同花顺快讯, 同花顺新闻]
+  function: stock_info_global_ths
+  needs_ticker: false
+  args: {}
+  description: 全球财经快讯(同花顺)
+
+- id: stock_news
+  keywords: [个股新闻, 公司新闻, 个股资讯, 相关新闻]
+  function: stock_news_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 个股新闻资讯(东方财富)
+
+- id: stock_news_main
+  keywords: [主要新闻, 要闻, 头条新闻, 财经头条]
+  function: stock_news_main_cx
+  needs_ticker: false
+  args: {}
+  description: 财经要闻(财新)
+
 # ============== P2 — 市场情绪 ==============
 
 - id: comment_jgcyd
@@ -641,6 +677,29 @@
   args:
     symbol: "{ticker6}"
   description: 个股市场关注度(东方财富)
+
+- id: comment_desire
+  keywords: [买入意愿, 散户意愿, 看涨看跌, 多空意愿, 买卖意愿]
+  function: stock_comment_detail_scrd_desire_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 个股散户买卖意愿(东方财富)
+
+- id: comment_score
+  keywords: [综合评分, 个股评分, 历史评分, 市场评价]
+  function: stock_comment_detail_zhpj_lspf_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 个股综合评分历史(东方财富)
+
+- id: comment_overview
+  keywords: [千股千评, 个股点评, 市场点评, 诊股]
+  function: stock_comment_em
+  needs_ticker: false
+  args: {}
+  description: 千股千评(东方财富)
 
 # ============== P2 — 分钟线 ==============
 

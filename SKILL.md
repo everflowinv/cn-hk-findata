@@ -21,7 +21,7 @@ bash skills/cn-hk-findata/run.sh ...
 
 ## Architecture (v2 — Registry-Based)
 
-- **79 intents** defined in `scripts/intent_registry.yaml` (YAML-driven, no code changes to add new intents)
+- **87 intents** defined in `scripts/intent_registry.yaml` (YAML-driven, no code changes to add new intents)
 - **5593 company names** in `scripts/stock_name_cache.json` (O(1) name→ticker lookup)
 - **70+ synonyms** for colloquial Chinese → canonical terms
 - **Two-phase routing**: keyword exact match → fuzzy/synonym scoring → market-aware fallback
@@ -39,7 +39,7 @@ bash skills/cn-hk-findata/run.sh --self-test --json
 
 If `ok=false`: stop, report failing checks with `hint`.
 
-Expected checks: `legacy.runtime`, `akshare.import`, `registry.load` (79), `name_cache` (5500+).
+Expected checks: `legacy.runtime`, `akshare.import`, `registry.load` (87), `name_cache` (5500+).
 
 ---
 
@@ -155,7 +155,7 @@ This is the **default for all stock questions**. The router handles:
 | `sector_fund_flow_summary` | "板块资金汇总" | `stock_sector_fund_flow_summary` |
 | `sector_fund_flow_hist` | "板块资金历史" | `stock_sector_fund_flow_hist` |
 
-### 🔥 热度 & 情绪 (5)
+### 🔥 热度 & 情绪 (8)
 | Intent | 触发示例 | 函数 |
 |--------|----------|------|
 | `hot_rank` | "热榜"、"最火的股票" | `stock_hot_rank_em` |
@@ -163,6 +163,9 @@ This is the **default for all stock questions**. The router handles:
 | `hot_rank_detail` | "热度排名历史" | `stock_hot_rank_detail_em` |
 | `comment_jgcyd` | "机构参与度" | `stock_comment_detail_zlkp_jgcyd_em` |
 | `comment_focus` | "市场关注度"、"关注热度" | `stock_comment_detail_scrd_focus_em` |
+| `comment_desire` | "买入意愿"、"多空意愿" | `stock_comment_detail_scrd_desire_em` |
+| `comment_score` | "综合评分"、"个股评分" | `stock_comment_detail_zhpj_lspf_em` |
+| `comment_overview` | "千股千评"、"诊股" | `stock_comment_em` |
 
 ### 📰 交易 & 监管 (8)
 | Intent | 触发示例 | 函数 |
@@ -187,6 +190,17 @@ This is the **default for all stock questions**. The router handles:
 | `fhps` | "分红"、"派息"、"股息率" | `stock_fhps_em` |
 | `fhps_detail` | "历史分红记录"、"每股分红" | `stock_fhps_detail_em` |
 
+### 📰 新闻 & 快讯 (6)
+| Intent | 触发示例 | 函数 |
+|--------|----------|------|
+| `global_news_em` | "股市新闻"、"财经快讯" | `stock_info_global_em` |
+| `global_news_cls` | "财联社快讯"、"7x24快讯" | `stock_info_global_cls` |
+| `global_news_futu` | "富途快讯" | `stock_info_global_futu` |
+| `global_news_sina` | "新浪快讯" | `stock_info_global_sina` |
+| `global_news_ths` | "同花顺快讯" | `stock_info_global_ths` |
+| `stock_news` | "茅台有什么新闻"、"利好利空" | `stock_news_em` |
+| `stock_news_main` | "财经头条"、"要闻" | `stock_news_main_cx` |
+
 ### 🌐 其他 (8)
 | Intent | 触发示例 | 函数 |
 |--------|----------|------|
@@ -195,8 +209,6 @@ This is the **default for all stock questions**. The router handles:
 | `ah_spot` | "AH溢价"、"AH比价" | `stock_zh_ah_spot` |
 | `ah_hist` | "AH历史溢价" | `stock_zh_ah_daily` |
 | `kcb_spot` | "科创板行情" | `stock_zh_kcb_spot` |
-| `global_news_em` | "股市新闻"、"财经快讯" | `stock_info_global_em` |
-| `global_news_cls` | "财联社快讯" | `stock_info_global_cls` |
 | `analyst_rank` | "分析师排名"、"金牌分析师" | `stock_analyst_rank_em` |
 | `ipo_dxsyl` | "打新收益率" | `stock_dxsyl_em` |
 | `ipo_xgsglb` | "新股申购"、"IPO" | `stock_xgsglb_em` |
