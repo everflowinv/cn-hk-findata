@@ -55,7 +55,7 @@
   description: 深市融资融券数据
 
 - id: lhb
-  keywords: [龙虎榜, 龙虎榜明细, 游资, 席位]
+  keywords: [龙虎榜, 龙虎榜明细, 龙虎榜详情, 今日龙虎榜]
   function: stock_lhb_detail_em
   needs_ticker: false
   args:
@@ -127,7 +127,7 @@
   description: 公告快照
 
 - id: board_concept
-  keywords: [概念板块, 概念, 题材, 概念行情]
+  keywords: [概念板块行情, 概念板块走势, 概念行情, 题材行情, 概念板块涨跌]
   function: stock_board_concept_hist_em
   needs_ticker: false
   args:
@@ -427,3 +427,284 @@
   args:
     stock: "{ticker6}"
   description: 主要股东明细(巨潮)
+
+# ============== P0 — 板块成分 ==============
+
+- id: board_concept_cons
+  keywords: [概念成分股, 概念板块成分, 板块有哪些股票, 概念股有哪些, 板块包含, 概念有哪些股, 成分股列表]
+  function: stock_board_concept_cons_em
+  needs_ticker: false
+  args:
+    symbol: "{board_name}"
+  description: 概念板块成分股列表
+
+- id: board_industry_cons
+  keywords: [行业成分股, 行业板块成分, 行业有哪些股票, 行业包含哪些]
+  function: stock_board_industry_cons_em
+  needs_ticker: false
+  args:
+    symbol: "{board_name}"
+  description: 行业板块成分股列表
+
+# ============== P0 — 指数行情 ==============
+
+- id: index_spot_a
+  keywords: [上证指数, 深证成指, 创业板指, 沪深300, 中证500, 中证1000, 指数实时, 大盘指数, 指数行情]
+  function: stock_zh_index_spot_em
+  needs_ticker: false
+  args:
+    symbol: "上证系列指数"
+  description: A股指数实时行情
+
+- id: index_spot_hk
+  keywords: [恒生指数, 恒指, 港股指数, 国企指数, 恒生科技]
+  function: stock_hk_index_spot_em
+  needs_ticker: false
+  args: {}
+  description: 港股指数实时行情
+
+- id: index_hist_a
+  keywords: [指数走势, 指数历史, 大盘走势, 指数K线]
+  function: stock_zh_index_daily_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker}"
+    start_date: "{start_date}"
+    end_date: "{end_date}"
+  description: A股指数历史K线
+
+- id: index_hist_hk
+  keywords: [恒生指数走势, 港股指数历史, 恒指走势]
+  function: stock_hk_index_daily_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker}"
+  description: 港股指数历史K线
+
+# ============== P0 — 行业/概念资金流 ==============
+
+- id: sector_fund_flow_rank
+  keywords: [行业资金流, 行业资金排名, 板块资金流向, 哪个行业资金流入, 行业净流入排名]
+  function: stock_sector_fund_flow_rank
+  needs_ticker: false
+  args:
+    indicator: "今日"
+    sector_type: "行业资金流"
+  description: 行业资金流排名
+
+- id: sector_fund_flow_summary
+  keywords: [板块资金汇总, 行业资金汇总, 板块资金明细]
+  function: stock_sector_fund_flow_summary
+  needs_ticker: false
+  args:
+    symbol: "{board_name}"
+    indicator: "今日"
+  description: 单个板块资金流汇总
+
+- id: sector_fund_flow_hist
+  keywords: [板块资金历史, 行业资金历史, 板块资金走势]
+  function: stock_sector_fund_flow_hist
+  needs_ticker: false
+  args:
+    symbol: "{board_name}"
+  description: 单个板块资金流历史
+
+- id: concept_fund_flow
+  keywords: [概念资金流, 概念板块资金流, 题材资金流向, 概念资金流向]
+  function: stock_fund_flow_concept
+  needs_ticker: false
+  args:
+    symbol: "即时"
+  description: 概念板块资金流(即时)
+
+- id: industry_fund_flow
+  keywords: [行业资金流向即时, 行业板块资金即时]
+  function: stock_fund_flow_industry
+  needs_ticker: false
+  args:
+    symbol: "即时"
+  description: 行业板块资金流(即时)
+
+# ============== P1 — 涨跌停扩展 ==============
+
+- id: zt_pool_zbgc
+  keywords: [炸板股, 炸板详情, 封板失败, 开板]
+  function: stock_zt_pool_zbgc_em
+  needs_ticker: false
+  args:
+    date: "{today}"
+  description: 炸板池详情(东方财富)
+
+- id: zt_pool_previous
+  keywords: [昨日涨停, 昨天涨停, 涨停次日表现, 昨日连板]
+  function: stock_zt_pool_previous_em
+  needs_ticker: false
+  args:
+    date: "{today}"
+  description: 昨日涨停今日表现
+
+- id: zt_pool_sub_new
+  keywords: [次新涨停, 次新股涨停, 新股涨停]
+  function: stock_zt_pool_sub_new_em
+  needs_ticker: false
+  args:
+    date: "{today}"
+  description: 次新股涨停池
+
+# ============== P1 — AH股 ==============
+
+- id: ah_spot
+  keywords: [AH溢价, AH股, AH比价, AH溢价率, A+H]
+  function: stock_zh_ah_spot
+  needs_ticker: false
+  args: {}
+  description: AH股实时比价/溢价率
+
+- id: ah_hist
+  keywords: [AH历史溢价, AH股走势, AH比价历史]
+  function: stock_zh_ah_daily
+  needs_ticker: true
+  ticker_format: hk5
+  args:
+    symbol: "{ticker5}"
+  description: AH股历史比价走势
+
+# ============== P1 — 财务摘要 ==============
+
+- id: financial_abstract
+  keywords: [财务摘要, 快速财务, 财务概要, 财务一览]
+  function: stock_financial_abstract
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 财务摘要(巨潮)
+
+# ============== P1 — 管理层持股 ==============
+
+- id: hold_management
+  keywords: [高管持股明细, 管理层持股, 董事持股, 高管买了多少]
+  function: stock_hold_management_detail_em
+  needs_ticker: false
+  args: {}
+  description: 管理层持股明细(东方财富)
+
+# ============== P1 — 盈利预测 ==============
+
+- id: profit_forecast
+  keywords: [盈利预测, 利润预测, 预测利润, 分析师预测, 一致预期, 明年利润]
+  function: stock_profit_forecast_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 盈利预测(东方财富)
+
+# ============== P2 — 科创板 ==============
+
+- id: kcb_spot
+  keywords: [科创板, 科创板行情, 科创板实时, "688"]
+  function: stock_zh_kcb_spot
+  needs_ticker: false
+  args: {}
+  description: 科创板实时行情
+
+# ============== P2 — 全球快讯 ==============
+
+- id: global_news_em
+  keywords: [股市新闻, 全球快讯, 市场新闻, 财经快讯, 今天新闻]
+  function: stock_info_global_em
+  needs_ticker: false
+  args: {}
+  description: 全球财经快讯(东方财富)
+
+- id: global_news_cls
+  keywords: [财联社快讯, 电报, 7x24快讯]
+  function: stock_info_global_cls
+  needs_ticker: false
+  args:
+    symbol: "全部"
+  description: 全球财经快讯(财联社)
+
+# ============== P2 — 市场情绪 ==============
+
+- id: comment_jgcyd
+  keywords: [机构参与度, 机构活跃度, 机构情绪]
+  function: stock_comment_detail_zlkp_jgcyd_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 个股机构参与度(东方财富)
+
+- id: comment_focus
+  keywords: [市场关注度, 个股关注度, 市场情绪, 关注热度]
+  function: stock_comment_detail_scrd_focus_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 个股市场关注度(东方财富)
+
+# ============== P2 — 分钟线 ==============
+
+- id: minute_a
+  keywords: [分钟线, 分时图, 分钟K线, 1分钟, 5分钟, 15分钟, 30分钟, 60分钟, 分时]
+  function: stock_zh_a_minute
+  needs_ticker: true
+  args:
+    symbol: "{ticker_sh_sz_prefix}"
+    period: "1"
+    adjust: ""
+  description: A股分钟线数据
+
+# ============== P2 — 龙虎榜细化 ==============
+
+- id: lhb_stock_stat
+  keywords: [龙虎榜统计, 龙虎榜排名, 上榜次数, 龙虎榜频率, 龙虎榜次数最多, 龙虎榜统计排名]
+  function: stock_lhb_stock_statistic_em
+  needs_ticker: false
+  args:
+    symbol: "近一月"
+  description: 龙虎榜个股统计(近一月)
+
+- id: lhb_yyb
+  keywords: [营业部排名, 知名游资排名, 顶级游资排名, 营业部龙虎榜, 游资排行]
+  function: stock_lh_yyb_most
+  needs_ticker: false
+  args: {}
+  description: 营业部上榜排名
+
+# ============== P2 — 热度细化 ==============
+
+- id: hot_rank_latest
+  keywords: [个股热度趋势, 热度变化, 人气趋势]
+  function: stock_hot_rank_latest_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker_cn_prefix}"
+  description: 个股热度最新趋势(东方财富)
+
+- id: hot_rank_detail
+  keywords: [热度历史, 人气历史, 热度排名历史]
+  function: stock_hot_rank_detail_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker_cn_prefix}"
+  description: 个股热度排名历史(东方财富)
+
+# ============== P2 — 分红明细 ==============
+
+- id: fhps_detail
+  keywords: [分红明细, 历史分红, 分红记录, 每股分红]
+  function: stock_fhps_detail_em
+  needs_ticker: true
+  args:
+    symbol: "{ticker6}"
+  description: 个股历史分红明细(东方财富)
+
+# ============== P2 — 全市场股东户数 ==============
+
+- id: hold_num_all
+  keywords: [全市场股东户数, 股东户数排名, 股东户数统计, 全部股东户数, 全市场户数]
+  function: stock_hold_num_cninfo
+  needs_ticker: false
+  args:
+    date: "{latest_quarter}"
+  description: 全市场股东户数统计(巨潮)

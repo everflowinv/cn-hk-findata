@@ -409,18 +409,30 @@ def _score_intent(entry: dict, question: str) -> int:
     q_lower = q_normalized.lower()
 
     score = 0
+    hits = 0
     for kw in entry.get("keywords", []):
-        kw_lower = kw.lower()
+        kw_str = str(kw)
+        kw_lower = kw_str.lower()
         # Phase 1: exact keyword match
         if kw_lower in q_lower:
             score += 3
-            if kw in q_normalized:
+            hits += 1
+            if kw_str in q_normalized:
                 score += 1  # CJK exact bonus
+            # Long keyword bonus (more specific = more trustworthy)
+            if len(kw_str) >= 5:
+                score += 2
+            elif len(kw_str) >= 3:
+                score += 1
         else:
             # Phase 2: fuzzy substring match
-            fuzzy = _fuzzy_substring_score(kw, q_normalized)
+            fuzzy = _fuzzy_substring_score(kw_str, q_normalized)
             if fuzzy > 0:
                 score += int(fuzzy * 2)  # max +1 for fuzzy
+
+    # Multi-keyword bonus: hitting 2+ keywords = stronger confidence
+    if hits >= 2:
+        score += hits
 
     # Bonus: description match (semantic bridge)
     desc = entry.get("description", "")
